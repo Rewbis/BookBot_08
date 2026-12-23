@@ -232,7 +232,7 @@ window.ArchitecturePanel = {
                 if (val === '—') {
                     td.className = 'routing-cell routing-empty';
                     td.textContent = '—';
-                } else if (val.includes('abliterated') || val.includes('qwen')) {
+                } else if (val.includes('qwen') || val.includes('local')) {
                     td.className = 'routing-cell routing-local';
                     td.textContent = val;
                 } else {

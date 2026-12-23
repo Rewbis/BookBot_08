@@ -117,7 +117,7 @@ crud_matrix:
 
     - id: local_explicit
       label: "Local Model\n(Explicit fill)"
-      model: "qwen3-14b\n(abliterated)"
+      model: "qwen3:14b\n(OLLAMA_MODEL)"
       num_ctx: "16384"
 
     - id: enricher
@@ -649,7 +649,7 @@ model_routing:
     - agent: "Local Model (Explicit fill)"
       phase_a:   "—"
       phase_b:   "—"
-      phase_c1:  "qwen3-14b (abliterated)"
+      phase_c1:  "qwen3:14b (local)"
       phase_c2:  "—"
       phase_c3a: "—"
       phase_c3b: "—"

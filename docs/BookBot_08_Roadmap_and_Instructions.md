@@ -343,7 +343,7 @@ Draft → enrich → critic → polish → summary → continuity per chapter; h
 Gaps: no local `[EXPLICIT]` fill; `approved` flag shared with Phase B.
 
 ### Local explicit-content pass ❌ not built
-Design: drafter emits `[EXPLICIT: …]`, `qwen3-14b-abliterated` via Ollama fills them, `has_explicit_content` flags the chapter, Critic reviews and writes `explicit_review_notes`. Needs: placeholder instruction in the drafter prompt, an `/api/llm/local-explicit` endpoint calling `ollama_service.generate()` + `strip_thinking()`, a step in `chapter_c_panel.generateChapter()` between draft and enrich, and Critic prompt awareness of the flag.
+Design: drafter emits `[EXPLICIT: …]`, the local Ollama model (`OLLAMA_MODEL`) fills them, `has_explicit_content` flags the chapter, Critic reviews and writes `explicit_review_notes`. Needs: placeholder instruction in the drafter prompt, an `/api/llm/local-explicit` endpoint calling `ollama_service.generate()` + `strip_thinking()`, a step in `chapter_c_panel.generateChapter()` between draft and enrich, and Critic prompt awareness of the flag.
 
 ### Phase D — Export ✅
 Blurb + tagline generation, cover and per-chapter illustration prompts with toggles, EPUB / Markdown / Text export with companion and context-artefacts files, download links, epubcheck validation, unapproved-chapter gating. See *Phase D — Export (as built)* above.

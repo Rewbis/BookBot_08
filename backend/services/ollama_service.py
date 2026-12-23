@@ -18,7 +18,7 @@ def strip_thinking(text: str) -> str:
 class OllamaService:
     def __init__(self):
         self.base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        self.model = os.getenv("OLLAMA_MODEL", "richardyoung/qwen3-14b-abliterated:Q5_K_M")
+        self.model = os.getenv("OLLAMA_MODEL", "qwen3:14b")
         self.num_ctx = int(os.getenv("OLLAMA_NUM_CTX", "16384"))
 
     async def generate(self, messages: list[dict], stream: bool = True, project_title: str = "unknown") -> Any:
