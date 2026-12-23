@@ -20,7 +20,7 @@
 
 meta:
   github: https://github.com/Rewbis/BookBot_08
-  last_updated: "2026-09-06"
+  last_updated: "2026-12-23"
   # Agents marked (planned) in earlier versions are now implemented:
   # continuity, summariser_premise, summariser_enrich, summariser_chapter
   notation:
@@ -115,8 +115,8 @@ crud_matrix:
       model: claude-sonnet-5
       num_ctx: API
 
-    - id: local_explicit
-      label: "Local Model\n(Explicit fill)"
+    - id: local_sensitive
+      label: "Local Model\n(Sensitive scenes)"
       model: "qwen3:14b\n(OLLAMA_MODEL)"
       num_ctx: "16384"
 
@@ -354,7 +354,7 @@ crud_matrix:
             Ordered list of context blocks sent to every LLM call — human-curated.
             Agents write to their own output fields; humans promote content here
             via 'Approve → Context' or 'Accept Output' buttons.
-            parse_dump, local_explicit, and summariser_chapter do not receive
+            parse_dump, local_sensitive, and summariser_chapter do not receive
             context_elements — they operate on specific text inputs only.
             Research results (raw or summarised) enter here only via the human
             'Approve → Context' buttons in the Research section.
@@ -401,19 +401,19 @@ crud_matrix:
         - field: chapter.draft_text
           desc: >
             Pass 1 prose: scene atmosphere, events, [DIALOGUE: ...] placeholders.
-            Local model updates this field to fill any [EXPLICIT: ...] placeholders.
+            Local model updates this field to fill any [SENSITIVE: ...] placeholders.
           cells:
             drafter:        "C"
-            local_explicit: "U"
+            local_sensitive: "U"
 
-        - field: chapter.has_explicit_content
-          desc: "Flag set true if the local model filled any [EXPLICIT: ...] placeholders."
+        - field: chapter.has_sensitive_content
+          desc: "Flag set true if the local model filled any [SENSITIVE: ...] placeholders."
           cells:
-            local_explicit: "C"
+            local_sensitive: "C"
             critic:         "R"
 
-        - field: chapter.explicit_review_notes
-          desc: "Critic notes on locally-generated explicit passages, for human review."
+        - field: chapter.sensitive_review_notes
+          desc: "Critic notes on locally-drafted sensitive scenes, for human review."
           cells:
             critic:  "C,U"
             polish:  "R"
@@ -499,7 +499,7 @@ crud_matrix:
           desc: "not_started | drafting | enriching | critiquing | polishing | done"
           cells:
             drafter:        "U"
-            local_explicit: "U"
+            local_sensitive: "U"
             enricher:       "U"
             critic:         "U"
             polish:         "U"
@@ -517,8 +517,8 @@ model_routing:
     backend/services/llm_provider.py, so the header toggle (Claude API vs
     local Ollama) switches ALL of them at once — the local model then runs
     every row below with num_ctx = OLLAMA_NUM_CTX (16384). The finer-grained
-    design — local model only for [EXPLICIT: ...] placeholders inside a
-    Claude-written chapter, flagged via chapter.has_explicit_content — is
+    design — local model only for [SENSITIVE: ...] placeholders inside a
+    Claude-written chapter, flagged via chapter.has_sensitive_content — is
     still not built.
 
   columns:
@@ -646,7 +646,7 @@ model_routing:
       phase_c3b: "—"
       phase_d:   "—"
 
-    - agent: "Local Model (Explicit fill)"
+    - agent: "Local Model (Sensitive scenes)"
       phase_a:   "—"
       phase_b:   "—"
       phase_c1:  "qwen3:14b (local)"

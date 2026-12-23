@@ -39,8 +39,8 @@ class Chapter(BaseModel):
     enrich_draft: str = ""
     enrich_draft_summary: str = ""
     critic_output: str = ""
-    explicit_review_notes: str = ""
-    has_explicit_content: bool = False
+    sensitive_review_notes: str = ""
+    has_sensitive_content: bool = False
     polish_draft: str = ""
     phase_c_status: str = "not_started"
     # Per-chapter continuity. story_state = the world as it stands at the END of this

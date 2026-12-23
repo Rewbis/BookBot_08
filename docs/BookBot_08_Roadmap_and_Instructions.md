@@ -90,7 +90,7 @@ BookBot_08/
 - **One provider switch for every agent.** `backend/services/llm_provider.py` routes `provider.generate()` to either **Claude Sonnet 5** (`claude-sonnet-5` via `AsyncAnthropic`, `max_tokens=16000`) or the **local Ollama model** (`OLLAMA_MODEL`, `num_ctx` from `OLLAMA_NUM_CTX`). The header **☁ Claude / ⚙ Local** toggle changes it at runtime via `POST /api/llm/provider` (refuses Claude without a key, refuses Local if Ollama is down) and the choice is written to `.bookbot_settings.json`, so it survives a server restart and a browser reload alike. Startup precedence: settings file → `LLM_PROVIDER` env → `claude`. The context budget follows the active model — 1M window / 120k warn / $ per call for Claude; 16k window / 12k warn / free for local.
   - Sonnet 5 returns `ThinkingBlock` before `TextBlock`. Always `next(b.text for b in response.content if b.type == "text")`, never `content[0].text`.
   - The local path strips `<think>…</think>` reasoning via `strip_thinking()`; JSON endpoints tolerate code fences either way.
-- The planned `[EXPLICIT: …]` fill pass (local model for specific passages inside a Claude-written chapter) is still not built — the toggle is all-or-nothing per call.
+- The planned `[SENSITIVE: …]` sensitive-scenes pass (local model drafts specific passages the author marks — e.g. violence, grief, trauma — inside a Claude-written chapter, each flagged for human review) is still not built — the toggle is all-or-nothing per call.
 - `context_elements` is human-curated. Agents read it; only humans write to it, via *Approve → Context* / *Accept* buttons.
 - `planted_clues[].status` is `active | blocked`. Agents never delete a clue — Continuity sets `blocked` with a reason so the human can resolve and reinstate.
 - `docs/architecture_matrix.yaml` is hand-edited; the Architecture tab loads it read-only.
@@ -200,7 +200,7 @@ All Phase C endpoints share `ChapterWriteRequest`: `context_elements`, `prior_ch
 - `prior_chapter_summaries` includes only chapters with `approved == true` and a lower number.
 - **Bulk Generate All** runs every unapproved chapter in sequence and marks each approved automatically — there is no per-chapter human gate in bulk mode.
 - **Human editing:** the Final Draft box is the author's until the chapter is approved. **✎ Edit Draft** highlights it and swaps in **Save Edits / Cancel**; saving updates `full_text` and flags continuity stale. Re-run Critic and Continuity always work from `full_text` first. **✓ Approve Chapter** locks the text (Unapprove to change it) and counts towards the Phase C header's **→ Phase D: Export** button, which enables once anything is approved.
-- **Not built:** the `[EXPLICIT: …]` placeholder + local-model fill pass. The drafter prompt never emits that placeholder; `Chapter.has_explicit_content` and `explicit_review_notes` exist in the schema but nothing sets them.
+- **Not built:** the `[SENSITIVE: …]` placeholder + local-model sensitive-scenes pass. The drafter prompt never emits that placeholder; `Chapter.has_sensitive_content` and `sensitive_review_notes` exist in the schema but nothing sets them.
 
 ### Phase D — Export (as built)
 
@@ -247,7 +247,7 @@ Phase D tab: author / tagline / blurb (Generate Blurb, editable), cover prompt +
 - Phase C: `draft_text`, `enrich_draft`, `enrich_draft_summary`, `critic_output`, `polish_draft`, `full_text`, `summary`, `phase_c_status`
 - Continuity: `story_state{}`, `continuity_report` (JSON string), `continuity_verdict`, `state_stale`, `state_computed_at`
 - Phase D: `illustration_prompt`
-- Reserved / unused: `has_explicit_content`, `explicit_review_notes`
+- Reserved / unused: `has_sensitive_content`, `sensitive_review_notes`
 
 Note: `Chapter.approved` is set by both Phase B (skeleton approved) and Phase C (prose approved / bulk generate). The two phases share one flag.
 
@@ -257,7 +257,7 @@ Note: `Chapter.approved` is set by both Phase B (skeleton approved) and Phase C 
 
 `GET /api/architecture` serves `docs/architecture_matrix.yaml`. `architecture_panel.js` renders the CRUD matrix (sticky first column, wrapping description column, mirrored bottom scrollbar) and the model routing table. Edit the YAML, reload the tab.
 
-The matrix includes a `local_explicit` column and `has_explicit_content` / `explicit_review_notes` rows describing the **planned** local-model pass. Treat those as design intent, not current behaviour.
+The matrix includes a `local_sensitive` column and `has_sensitive_content` / `sensitive_review_notes` rows describing the **planned** local-model pass. Treat those as design intent, not current behaviour.
 
 ---
 
@@ -340,10 +340,10 @@ Chapter cards (add above/below, reorder, delete with undo), per-chapter intentio
 
 ### Phase C — Chapter Writing ✅
 Draft → enrich → critic → polish → summary → continuity per chapter; human edit then re-run critic; per-chapter story state with stale flagging; clue scheduling; character voices by life stage; style guide. Bulk generate (intentionally ungated — for when the mood is "just write it").
-Gaps: no local `[EXPLICIT]` fill; `approved` flag shared with Phase B.
+Gaps: no local `[SENSITIVE]` fill; `approved` flag shared with Phase B.
 
-### Local explicit-content pass ❌ not built
-Design: drafter emits `[EXPLICIT: …]`, the local Ollama model (`OLLAMA_MODEL`) fills them, `has_explicit_content` flags the chapter, Critic reviews and writes `explicit_review_notes`. Needs: placeholder instruction in the drafter prompt, an `/api/llm/local-explicit` endpoint calling `ollama_service.generate()` + `strip_thinking()`, a step in `chapter_c_panel.generateChapter()` between draft and enrich, and Critic prompt awareness of the flag.
+### Local sensitive-scenes pass ❌ not built
+Purpose: passages the author marks as sensitive are drafted on the local machine rather than sent to the cloud, and every one is flagged for human review before the chapter can be approved. Design: drafter emits `[SENSITIVE: …]`, the local Ollama model (`OLLAMA_MODEL`) fills them, `has_sensitive_content` flags the chapter, Critic reviews and writes `sensitive_review_notes`. Needs: placeholder instruction in the drafter prompt, an `/api/llm/local-sensitive` endpoint calling `ollama_service.generate()` + `strip_thinking()`, a step in `chapter_c_panel.generateChapter()` between draft and enrich, and Critic prompt awareness of the flag.
 
 ### Phase D — Export ✅
 Blurb + tagline generation, cover and per-chapter illustration prompts with toggles, EPUB / Markdown / Text export with companion and context-artefacts files, download links, epubcheck validation, unapproved-chapter gating. See *Phase D — Export (as built)* above.
@@ -368,7 +368,7 @@ Not built: embedding illustrations, DOCX, illustrations-folder watcher.
 
 ## KNOWN LIMITATIONS / NEXT STEPS
 
-- Local explicit-content pass is unimplemented; the hybrid-model design is aspirational until then.
+- Local sensitive-scenes pass is unimplemented; the hybrid-model design is aspirational until then.
 - Bulk Generate auto-approves; no pause-for-review between chapters (by choice).
 - Story state is only as good as the continuity agent's extraction; it is human-editable per chapter for that reason. Stale chapters are flagged, never auto-regenerated.
 - Prompt caching is not yet used: the context block is identical across the ~7 calls of a chapter run and a cache breakpoint on it would cut input cost by roughly 90% on the repeats.
